@@ -1,0 +1,1010 @@
+<!-- ====================================================================
+  IMPEDYME – Interactive product hotspots
+  Paste this whole file into a WordPress "Custom HTML" block or an
+  Elementor "HTML" widget. No libraries; the only external file is the image.
+  - Mouse, widget 1024px or wider: hover a number -> annotation card + product highlight.
+  - Phones, tablets, narrower layouts: tap a number -> popup centred on the screen.
+  Edit per product: --x / --y (hotspot position, % of the image),
+  data-box (highlight & zoom area: left top right bottom, 0-1 of the image),
+  data-place (preferred card side), and the texts / links in the card.
+  Optional: data-popup-below="1024" on <section> moves the popup breakpoint.
+===================================================================== -->
+<style>
+.imp-sc,
+.imp-sc-modal {
+  --imp-orange: #ed9a09;
+  --imp-black: #0b0b0b;
+  --imp-white: #ffffff;
+  --imp-photo-bg: #e5e5e5; /* background colour of the product photo */
+  /* don't inherit typography quirks from the theme */
+  font-style: normal;
+  letter-spacing: normal;
+  word-spacing: normal;
+  text-transform: none;
+  text-shadow: none;
+}
+/* ---------- Layout ---------- */
+.imp-sc {
+  --imp-dot: 36px;
+  box-sizing: border-box;
+  position: relative;
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  container: imp-sc / inline-size;
+  line-height: 1.5;
+  -webkit-tap-highlight-color: transparent;
+}
+.imp-sc *,
+.imp-sc *::before,
+.imp-sc *::after { box-sizing: border-box; }
+.imp-sc .imp-sc-sr {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  border: 0;
+  white-space: nowrap;
+}
+.imp-sc__stage {
+  position: relative;
+  overflow: hidden;
+  background: var(--imp-photo-bg);
+}
+.imp-sc__canvas {
+  --crop-x: 0; /* left edge of the visible part (0-1 of image width) */
+  --crop-w: 1; /* visible width (0-1 of image width)                */
+  position: relative;
+  width: calc(100% / var(--crop-w));
+  margin-left: calc(-100% * var(--crop-x) / var(--crop-w));
+  aspect-ratio: 2560 / 885;
+}
+.imp-sc img.imp-sc__img {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  object-fit: cover;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+/* Tablet: trim the empty grey sides so the products look bigger */
+@container imp-sc (max-width: 1023.98px) {
+  .imp-sc__canvas { --crop-x: 0.12; --crop-w: 0.76; }
+  .imp-sc__stage { --imp-dot: 32px; padding-bottom: 10px; }
+}
+/* Phone: zoom in on the products */
+@container imp-sc (max-width: 639.98px) {
+  .imp-sc__canvas { --crop-x: 0.22; --crop-w: 0.54; }
+  .imp-sc__stage { --imp-dot: 30px; }
+}
+/* ---------- Product highlight (dims everything except the active product) ---------- */
+.imp-sc__focus {
+  position: absolute;
+  z-index: 2;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  border-radius: 8px;
+  box-shadow: 0 0 0 200vmax rgba(0, 0, 0, 0.4);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s ease, left 0.4s cubic-bezier(0.2, 0.8, 0.2, 1), top 0.4s cubic-bezier(0.2, 0.8, 0.2, 1), width 0.4s cubic-bezier(0.2, 0.8, 0.2, 1), height 0.4s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.imp-sc__focus::before { /* orange corner brackets */
+  --c: var(--imp-orange);
+  --l: 16px;
+  --t: 2px;
+  content: "";
+  position: absolute;
+  inset: -6px;
+  background:
+    linear-gradient(var(--c), var(--c)) left top / var(--l) var(--t),
+    linear-gradient(var(--c), var(--c)) left top / var(--t) var(--l),
+    linear-gradient(var(--c), var(--c)) right top / var(--l) var(--t),
+    linear-gradient(var(--c), var(--c)) right top / var(--t) var(--l),
+    linear-gradient(var(--c), var(--c)) left bottom / var(--l) var(--t),
+    linear-gradient(var(--c), var(--c)) left bottom / var(--t) var(--l),
+    linear-gradient(var(--c), var(--c)) right bottom / var(--l) var(--t),
+    linear-gradient(var(--c), var(--c)) right bottom / var(--t) var(--l);
+  background-repeat: no-repeat;
+}
+.imp-sc__focus.is-instant { transition: none; }
+.imp-sc.has-focus .imp-sc__focus { opacity: 1; }
+/* ---------- Hotspots ---------- */
+.imp-sc__spot {
+  position: absolute;
+  z-index: 3;
+  left: var(--x);
+  top: var(--y);
+  width: 0;
+  height: 0;
+}
+.imp-sc__spot.is-open { z-index: 5; }
+.imp-sc button.imp-sc__dot {
+  position: absolute;
+  z-index: 2;
+  left: 0;
+  top: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--imp-dot);
+  height: var(--imp-dot);
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--imp-orange);
+  color: var(--imp-black);
+  box-shadow: 0 0 0 2px var(--imp-white), 0 6px 18px rgba(0, 0, 0, 0.35);
+  font-family: inherit;
+  font-size: 12px;
+  font-style: normal;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  text-decoration: none;
+  text-shadow: none;
+  text-transform: none;
+  cursor: pointer;
+  transform: translate(-50%, -50%);
+  transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1), background-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+  -webkit-appearance: none;
+  appearance: none;
+}
+.imp-sc button.imp-sc__dot::before { /* bigger, invisible hit area */
+  content: "";
+  position: absolute;
+  inset: -8px;
+  border-radius: 50%;
+}
+.imp-sc button.imp-sc__dot::after { /* pulse ring */
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 2px solid var(--imp-orange);
+  border-radius: 50%;
+  opacity: 0;
+  pointer-events: none;
+  animation: imp-sc-pulse 2.6s cubic-bezier(0.2, 0.6, 0.35, 1) infinite;
+  animation-delay: calc(var(--i, 0) * 0.45s);
+}
+@keyframes imp-sc-pulse {
+  0% { transform: scale(1); opacity: 0.9; }
+  75%, 100% { transform: scale(2.1); opacity: 0; }
+}
+.imp-sc button.imp-sc__dot:focus {
+  outline: none;
+  background: var(--imp-orange);
+  color: var(--imp-black);
+}
+.imp-sc button.imp-sc__dot:focus-visible,
+.imp-sc .imp-sc__spot.is-open button.imp-sc__dot,
+.imp-sc .imp-sc__spot.is-active button.imp-sc__dot {
+  background: var(--imp-black);
+  color: var(--imp-orange);
+  box-shadow: 0 0 0 2px var(--imp-orange), 0 8px 22px rgba(0, 0, 0, 0.45);
+  transform: translate(-50%, -50%) scale(1.12);
+}
+.imp-sc button.imp-sc__dot:focus-visible {
+  box-shadow: 0 0 0 2px var(--imp-orange), 0 0 0 5px var(--imp-white), 0 8px 22px rgba(0, 0, 0, 0.45);
+}
+.imp-sc .imp-sc__spot.is-open button.imp-sc__dot::after,
+.imp-sc .imp-sc__spot.is-active button.imp-sc__dot::after { animation: none; }
+@media (hover: hover) {
+  .imp-sc button.imp-sc__dot:hover {
+    background: var(--imp-black);
+    color: var(--imp-orange);
+    box-shadow: 0 0 0 2px var(--imp-orange), 0 8px 22px rgba(0, 0, 0, 0.45);
+    transform: translate(-50%, -50%) scale(1.12);
+  }
+}
+/* ---------- Annotation card (desktop hover) ---------- */
+.imp-sc__card {
+  position: absolute;
+  z-index: 1;
+  left: -150px;
+  top: auto;
+  bottom: 32px;
+  width: 300px;
+  width: min(300px, calc(100cqw - 24px));
+  padding: 18px;
+  border-radius: 14px;
+  background: var(--imp-black);
+  color: var(--imp-white);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 24px 50px -12px rgba(0, 0, 0, 0.6), 0 4px 12px rgba(0, 0, 0, 0.25);
+  text-align: left;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translate3d(var(--dx, 0px), var(--dy, 0px), 0) scale(0.97);
+  transition: opacity 0.18s ease, transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1), visibility 0s linear 0.25s;
+}
+.imp-sc.is-ready .imp-sc__card { bottom: auto; }
+.imp-sc__spot.is-open > .imp-sc__card,
+.imp-sc:not(.is-ready) .imp-sc__spot:hover > .imp-sc__card,
+.imp-sc:not(.is-ready) .imp-sc__spot:focus-within > .imp-sc__card {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: none;
+  transition-delay: 0s;
+}
+.imp-sc__card[data-place="right"] { --dx: -10px; }
+.imp-sc__card[data-place="left"] { --dx: 10px; }
+.imp-sc__card[data-place="top"] { --dy: 10px; }
+.imp-sc__card[data-place="bottom"] { --dy: -10px; }
+.imp-sc__card::before { /* arrow */
+  content: "";
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  border-radius: 2px;
+  background: var(--imp-black);
+  transform: rotate(45deg);
+}
+.imp-sc__card[data-place="right"]::before { left: -5px; top: calc(var(--arrow, 50%) - 6px); }
+.imp-sc__card[data-place="left"]::before { right: -5px; top: calc(var(--arrow, 50%) - 6px); }
+.imp-sc__card[data-place="top"]::before { bottom: -5px; left: calc(var(--arrow, 50%) - 6px); }
+.imp-sc__card[data-place="bottom"]::before { top: -5px; left: calc(var(--arrow, 50%) - 6px); }
+.imp-sc__card::after { /* leader line + invisible corridor to the hotspot */
+  content: "";
+  position: absolute;
+  background: linear-gradient(var(--imp-orange), var(--imp-orange)) no-repeat;
+}
+.imp-sc__card[data-place="right"]::after,
+.imp-sc__card[data-place="left"]::after {
+  top: calc(var(--arrow, 50%) - 20px);
+  width: var(--bridge, 24px);
+  height: 40px;
+  background-size: 100% 2px;
+  background-position: center;
+}
+.imp-sc__card[data-place="right"]::after { right: 100%; }
+.imp-sc__card[data-place="left"]::after { left: 100%; }
+.imp-sc__card[data-place="top"]::after,
+.imp-sc__card[data-place="bottom"]::after {
+  left: calc(var(--arrow, 50%) - 20px);
+  width: 40px;
+  height: var(--bridge, 24px);
+  background-size: 2px 100%;
+  background-position: center;
+}
+.imp-sc__card[data-place="top"]::after { top: 100%; }
+.imp-sc__card[data-place="bottom"]::after { bottom: 100%; }
+@container imp-sc (max-width: 1279.98px) {
+  .imp-sc__card {
+    width: min(272px, calc(100cqw - 24px));
+    padding: 15px 16px 16px;
+  }
+  .imp-sc__card .imp-sc-info .imp-sc-info__eyebrow { margin-bottom: 8px; }
+  .imp-sc__card .imp-sc-info .imp-sc-info__title { margin-bottom: 6px; font-size: 18px; }
+  .imp-sc__card .imp-sc-info .imp-sc-info__desc { margin-bottom: 12px; font-size: 13px; line-height: 1.5; }
+  .imp-sc__card .imp-sc-info a.imp-sc-info__btn { padding: 8px 14px 8px 16px; font-size: 13px; }
+}
+/* ---------- Card content (shared by the hover card and the mobile popup) ---------- */
+.imp-sc-info {
+  display: block;
+  margin: 0;
+  padding: 0;
+  font-family: inherit;
+  text-align: left;
+}
+.imp-sc-info .imp-sc-info__eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 10px;
+  padding: 0;
+  color: var(--imp-orange);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.imp-sc-info .imp-sc-info__num {
+  color: rgba(255, 255, 255, 0.55);
+  font-style: normal;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+}
+.imp-sc-info .imp-sc-info__num::after {
+  content: "";
+  display: inline-block;
+  width: 18px;
+  height: 1px;
+  margin-left: 10px;
+  vertical-align: middle;
+  background: var(--imp-orange);
+}
+.imp-sc-info .imp-sc-info__title {
+  margin: 0 0 8px;
+  padding: 0;
+  color: var(--imp-white);
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  text-transform: none;
+}
+.imp-sc-info .imp-sc-info__tag {
+  display: inline-block;
+  margin: 0 0 0 4px;
+  padding: 3px 9px;
+  border: 1px solid rgba(237, 154, 9, 0.55);
+  border-radius: 999px;
+  color: var(--imp-orange);
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  vertical-align: 3px;
+}
+.imp-sc-info .imp-sc-info__desc {
+  margin: 0 0 16px;
+  padding: 0;
+  color: rgba(255, 255, 255, 0.78);
+  font-size: 14px;
+  font-style: normal;
+  font-weight: 400;
+  line-height: 1.55;
+  letter-spacing: normal;
+  text-transform: none;
+}
+.imp-sc-info a.imp-sc-info__btn,
+.imp-sc-info a.imp-sc-info__btn:visited {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 0;
+  padding: 10px 16px 10px 18px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--imp-orange);
+  color: var(--imp-black);
+  box-shadow: none;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: 0.01em;
+  text-decoration: none;
+  text-transform: none;
+  cursor: pointer;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+.imp-sc-info a.imp-sc-info__btn:focus-visible {
+  background: var(--imp-white);
+  color: var(--imp-black);
+  outline: 2px solid var(--imp-orange);
+  outline-offset: 3px;
+}
+.imp-sc-info .imp-sc-info__btn svg,
+.imp-sc-modal .imp-sc-modal__close svg {
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+}
+.imp-sc-info .imp-sc-info__btn svg {
+  width: 16px;
+  height: 16px;
+  transition: transform 0.2s ease;
+}
+@media (hover: hover) {
+  .imp-sc-info a.imp-sc-info__btn:hover {
+    background: var(--imp-white);
+    color: var(--imp-black);
+    text-decoration: none;
+  }
+  .imp-sc-info a.imp-sc-info__btn:hover svg { transform: translateX(3px); }
+}
+/* ---------- Popup (touch devices & small screens) ---------- */
+.imp-sc-modal {
+  box-sizing: border-box;
+  position: fixed;
+  inset: 0;
+  z-index: 2147483000;
+  display: none;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 16px;
+  border: 0;
+  background: rgba(10, 10, 10, 0.62);
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+  color: var(--imp-white);
+  font-family: inherit;
+  line-height: 1.5;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  opacity: 0;
+  transition: opacity 0.22s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.imp-sc-modal[open] { display: flex; }
+.imp-sc-modal.is-visible { opacity: 1; }
+.imp-sc-modal::backdrop { background: transparent; }
+.imp-sc-modal *,
+.imp-sc-modal *::before,
+.imp-sc-modal *::after { box-sizing: border-box; }
+.imp-sc-modal__panel {
+  position: relative;
+  width: 100%;
+  max-width: 420px;
+  margin: auto; /* centres the panel; stays scrollable if taller than the screen */
+  overflow: hidden;
+  border-radius: 20px;
+  background: var(--imp-black);
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.55);
+  outline: none;
+  transform: translateY(20px) scale(0.97);
+  transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.imp-sc-modal.is-visible .imp-sc-modal__panel { transform: none; }
+.imp-sc-modal__media {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 120px;
+  padding: 28px 20px 20px;
+  background: var(--imp-photo-bg);
+}
+.imp-sc-modal__media[hidden] { display: none; }
+.imp-sc-modal__crop {
+  display: block;
+  width: auto;
+  height: clamp(150px, 34vh, 260px);
+  max-width: 100%;
+  background-repeat: no-repeat;
+}
+.imp-sc-modal__media.is-wide { padding: 64px 20px 26px; }
+.imp-sc-modal__media.is-wide .imp-sc-modal__crop {
+  width: 100%;
+  height: auto;
+}
+.imp-sc-modal__num {
+  position: absolute;
+  left: 14px;
+  top: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--imp-orange);
+  color: var(--imp-black);
+  box-shadow: 0 0 0 2px var(--imp-white);
+  font-size: 12px;
+  font-style: normal;
+  font-weight: 700;
+  line-height: 1;
+}
+.imp-sc-modal button.imp-sc-modal__close {
+  position: absolute;
+  z-index: 2;
+  right: 12px;
+  top: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--imp-black);
+  color: var(--imp-white);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.16), 0 4px 12px rgba(0, 0, 0, 0.25);
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+}
+.imp-sc-modal button.imp-sc-modal__close:hover,
+.imp-sc-modal button.imp-sc-modal__close:focus {
+  background: var(--imp-black);
+  color: var(--imp-orange);
+  outline: none;
+}
+.imp-sc-modal button.imp-sc-modal__close:focus-visible {
+  outline: 2px solid var(--imp-orange);
+  outline-offset: 2px;
+}
+.imp-sc-modal__close svg {
+  width: 18px;
+  height: 18px;
+}
+.imp-sc-modal__body {
+  padding: 20px 22px 22px;
+  border-top: 3px solid var(--imp-orange);
+}
+.imp-sc-modal .imp-sc-info__num { display: none; }
+.imp-sc-modal .imp-sc-info .imp-sc-info__title { font-size: 22px; }
+.imp-sc-modal .imp-sc-info .imp-sc-info__desc {
+  margin-bottom: 20px;
+  font-size: 15px;
+}
+.imp-sc-modal .imp-sc-info a.imp-sc-info__btn {
+  display: flex;
+  width: 100%;
+  padding: 14px 18px;
+  font-size: 15px;
+}
+/* Phone in landscape: image and text side by side */
+@media (orientation: landscape) and (max-height: 540px) {
+  .imp-sc-modal__panel {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    max-width: 700px;
+  }
+  .imp-sc-modal__crop { height: min(240px, calc(100vh - 120px)); }
+  .imp-sc-modal__body {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    border-top: 0;
+    border-left: 3px solid var(--imp-orange);
+  }
+}
+html.imp-sc-lock,
+html.imp-sc-lock body { overflow: hidden !important; }
+html.imp-sc-lock--gutter { scrollbar-gutter: stable; }
+@media (prefers-reduced-motion: reduce) {
+  .imp-sc button.imp-sc__dot::after { animation: none; }
+  .imp-sc *,
+  .imp-sc *::before,
+  .imp-sc-modal,
+  .imp-sc-modal * { transition-duration: 0.01ms !important; }
+}
+</style>
+<section class="imp-sc" aria-label="Impedyme products" data-close-label="Close">
+  <div class="imp-sc__stage">
+    <div class="imp-sc__canvas">
+      <img class="imp-sc__img skip-lazy" data-no-lazy="1" src="https://impedyme.com/wp-content/uploads/2026/02/Products-header-scaled.webp" width="2560" height="885" alt="Impedyme product range: CHP 150 half cabinet, Touch Screen Cabinet, CHP 300 full cabinet, HIL/RCP-Box and Sensor Box" loading="eager" fetchpriority="high" decoding="async">
+      <span class="imp-sc__focus" aria-hidden="true"></span>
+      <!-- 01 · CHP 150 -->
+      <div class="imp-sc__spot" style="--x: 33.6%; --y: 52.3%; --i: 0;" data-place="left" data-box="0.2935 0.4345 0.4030 0.8836">
+        <button type="button" class="imp-sc__dot">01<span class="imp-sc-sr"> CHP 150 Half Cabinet</span></button>
+        <div class="imp-sc__card" data-place="top">
+          <div class="imp-sc-info">
+            <p class="imp-sc-info__eyebrow"><span class="imp-sc-info__num">01</span> CHP Series</p>
+            <p class="imp-sc-info__title">CHP 150 <span class="imp-sc-info__tag">Half Cabinet</span></p>
+            <p class="imp-sc-info__desc">Compact design, industrial performance. A space-saving cabinet with high-efficiency cooling, optimized cable routing and front &amp; rear service access.</p>
+            <a class="imp-sc-info__btn" href="https://impedyme.com/chp-series/">Explore CHP Series<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+          </div>
+        </div>
+      </div>
+      <!-- 02 · Touch Screen Cabinet -->
+      <div class="imp-sc__spot" style="--x: 47.03%; --y: 9.8%; --i: 1;" data-place="left" data-box="0.4205 0.0240 0.5197 0.8836">
+        <button type="button" class="imp-sc__dot">02<span class="imp-sc-sr"> Touch Screen Cabinet</span></button>
+        <div class="imp-sc__card" data-place="top">
+          <div class="imp-sc-info">
+            <p class="imp-sc-info__eyebrow"><span class="imp-sc-info__num">02</span> CHP Series</p>
+            <p class="imp-sc-info__title">Touch Screen Cabinet</p>
+            <p class="imp-sc-info__desc">Smart control, real-time insight. An integrated touchscreen for live monitoring, diagnostics and on-the-fly configuration, built for Industry 4.0.</p>
+            <a class="imp-sc-info__btn" href="https://impedyme.com/chp-series/">Explore CHP Series<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+          </div>
+        </div>
+      </div>
+      <!-- 03 · CHP 300 -->
+      <div class="imp-sc__spot" style="--x: 59.26%; --y: 28.9%; --i: 2;" data-place="right" data-box="0.5315 0.1180 0.6385 0.9000">
+        <button type="button" class="imp-sc__dot">03<span class="imp-sc-sr"> CHP 300 Full Cabinet</span></button>
+        <div class="imp-sc__card" data-place="top">
+          <div class="imp-sc-info">
+            <p class="imp-sc-info__eyebrow"><span class="imp-sc-info__num">03</span> CHP Series</p>
+            <p class="imp-sc-info__title">CHP 300 <span class="imp-sc-info__tag">Full Cabinet</span></p>
+            <p class="imp-sc-info__desc">Maximum capacity, maximum control. A reinforced full-size cabinet with advanced heat dissipation and a modular layout for mission-critical operation.</p>
+            <a class="imp-sc-info__btn" href="https://impedyme.com/chp-series/">Explore CHP Series<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+          </div>
+        </div>
+      </div>
+      <!-- 04 · HIL/RCP-Box -->
+      <div class="imp-sc__spot" style="--x: 56.55%; --y: 93.6%; --i: 3;" data-place="top" data-box="0.5110 0.9035 0.6164 0.9790">
+        <button type="button" class="imp-sc__dot">04<span class="imp-sc-sr"> HIL/RCP-Box</span></button>
+        <div class="imp-sc__card" data-place="top">
+          <div class="imp-sc-info">
+            <p class="imp-sc-info__eyebrow"><span class="imp-sc-info__num">04</span> Real-Time HIL / RCP</p>
+            <p class="imp-sc-info__title">HIL/RCP-Box</p>
+            <p class="imp-sc-info__desc">Ultrascale+ FPGA platform for real-time HIL and rapid control prototyping, with closed-loop control up to 250 kHz and up to 64 stackable units.</p>
+            <a class="imp-sc-info__btn" href="https://impedyme.com/rcp-box/">Explore HIL/RCP-Box<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+          </div>
+        </div>
+      </div>
+      <!-- 05 · Sensor Box -->
+      <div class="imp-sc__spot" style="--x: 67.56%; --y: 93.7%; --i: 4;" data-place="top" data-box="0.6168 0.9025 0.7390 0.9830">
+        <button type="button" class="imp-sc__dot">05<span class="imp-sc-sr"> Sensor Box</span></button>
+        <div class="imp-sc__card" data-place="top">
+          <div class="imp-sc-info">
+            <p class="imp-sc-info__eyebrow"><span class="imp-sc-info__num">05</span> Signal Conditioning</p>
+            <p class="imp-sc-info__title">Sensor Box</p>
+            <p class="imp-sc-info__desc">Scales, isolates, filters and digitizes high-voltage and current signals, giving real-time simulators clean, safe feedback for HIL and PHIL test benches.</p>
+            <a class="imp-sc-info__btn" href="https://impedyme.com/sensor-box/">Explore Sensor Box<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+<script>
+(function () {
+  'use strict';
+  var COMPACT = 1024;     // below this widget width (px) hotspots open the centred popup instead of hover cards
+  var CLOSE_DELAY = 250;  // ms a card stays open after the mouse leaves (time to reach the button)
+  var GAP = 14;           // px between a product and its card
+  var EDGE = 10;          // px a card keeps from the image / screen edges
+  var MAX_PUSH = 240;     // px a card may slide out along its leader line to keep other hotspots free
+  var ORDER = {
+    right: ['right', 'left', 'top', 'bottom'],
+    left: ['left', 'right', 'top', 'bottom'],
+    top: ['top', 'bottom', 'right', 'left'],
+    bottom: ['bottom', 'top', 'right', 'left']
+  };
+  var CLOSE_ICON = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+  var uid = 0;
+  var reduceMotion = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
+  function toArray(list) { return Array.prototype.slice.call(list); }
+  function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+  function parseBox(value) {
+    var n = String(value || '').trim().split(/[\s,]+/).map(Number);
+    return n.length === 4 && !n.some(isNaN) ? { x0: n[0], y0: n[1], x1: n[2], y1: n[3] } : null;
+  }
+  function keyboardFocus(el) {
+    try { return el.matches(':focus-visible'); } catch (e) { return false; }
+  }
+  function quietFocus(el) {
+    if (!el) return;
+    try { el.focus({ preventScroll: true }); } catch (e) { el.focus(); }
+  }
+  function dotNumber(dot) {
+    for (var n = dot.firstChild; n; n = n.nextSibling) {
+      if (n.nodeType === 3 && n.nodeValue.trim()) return n.nodeValue.trim();
+    }
+    return '';
+  }
+  function escapeAttr(s) {
+    return String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+  }
+  function setup(root) {
+    if (root.hasAttribute('data-imp-ready')) return;
+    root.setAttribute('data-imp-ready', '');
+    var stage = root.querySelector('.imp-sc__stage');
+    var canvas = root.querySelector('.imp-sc__canvas');
+    var img = root.querySelector('.imp-sc__img');
+    var focusBox = root.querySelector('.imp-sc__focus');
+    if (!stage || !canvas) return;
+    root.classList.add('is-ready');
+    var openSpot = null, pinned = false, viaKeyboard = false, muteFocus = false;
+    var timer = 0, lastPointer = '', raf = 0;
+    var modal = null, modalSpot = null, closing = false, closeTimer = 0;
+    var spots = toArray(root.querySelectorAll('.imp-sc__spot')).map(function (el) {
+      var s = {
+        el: el,
+        dot: el.querySelector('.imp-sc__dot'),
+        card: el.querySelector('.imp-sc__card'),
+        info: el.querySelector('.imp-sc-info'),
+        place: (el.getAttribute('data-place') || 'top').toLowerCase(),
+        box: parseBox(el.getAttribute('data-box'))
+      };
+      if (!s.dot || !s.card) return null;
+      if (!s.card.id) s.card.id = 'imp-sc-card-' + (++uid);
+      s.dot.setAttribute('aria-controls', s.card.id);
+      s.dot.setAttribute('aria-expanded', 'false');
+      return s;
+    }).filter(Boolean);
+    var popupBelow = parseFloat(root.getAttribute('data-popup-below')) || COMPACT;
+    function compact() { return root.clientWidth < popupBelow; }
+    // ---------- Card placement ----------
+    // Tries every side (preferred first) and a few alignments. If a card would cover another
+    // hotspot it is pushed further out along its leader line. Lowest cost wins:
+    // leaving the image/screen >> covering another hotspot >> long leader line >> other side.
+    function hitsDot(rect, d) {
+      var dx = Math.max(rect.l - d.x, 0, d.x - rect.r), dy = Math.max(rect.t - d.y, 0, d.y - rect.b);
+      return dx * dx + dy * dy < d.r * d.r;
+    }
+    function layout(p, reach, cross, size, anchor) {
+      var card, lane, arrow, x, y, line;
+      if (p === 'left' || p === 'right') {
+        x = p === 'right' ? anchor.x + reach : anchor.x - reach - size.w;
+        card = { l: x, t: cross, r: x + size.w, b: cross + size.h };
+        arrow = clamp(anchor.y - cross, 20, size.h - 20);
+        line = cross + arrow;
+        lane = p === 'right' ? { l: anchor.x, r: x, t: line - 20, b: line + 20 } : { l: x + size.w, r: anchor.x, t: line - 20, b: line + 20 };
+      } else {
+        y = p === 'bottom' ? anchor.y + reach : anchor.y - reach - size.h;
+        card = { l: cross, t: y, r: cross + size.w, b: y + size.h };
+        arrow = clamp(anchor.x - cross, 20, size.w - 20);
+        line = cross + arrow;
+        lane = p === 'bottom' ? { t: anchor.y, b: y, l: line - 20, r: line + 20 } : { t: y + size.h, b: anchor.y, l: line - 20, r: line + 20 };
+      }
+      return { p: p, card: card, lane: lane, arrow: arrow, reach: reach };
+    }
+    function solve(s, size, anchor, box, b, others) {
+      var order = ORDER[s.place] || ORDER.top, best = null;
+      order.forEach(function (p, rank) {
+        var side = p === 'left' || p === 'right';
+        var edge = box ? (p === 'left' ? anchor.x - box.l : p === 'right' ? box.r - anchor.x : p === 'top' ? anchor.y - box.t : box.b - anchor.y) : 0;
+        var base = Math.max(anchor.r, edge) + GAP; // start just outside the product itself
+        var len = side ? size.h : size.w, at = side ? anchor.y : anchor.x;
+        var lo = side ? b.t : b.l, hi = Math.max(lo, (side ? b.b : b.r) - len);
+        var centred = clamp(at - len / 2, lo, hi);
+        [at - len / 2, at - 28, at - len + 28].forEach(function (want) {
+          var cross = clamp(want, lo, hi), reach = base;
+          for (var i = 0; i < 4; i++) {
+            var L = layout(p, reach, cross, size, anchor), c = L.card;
+            var hits = others.filter(function (d) { return hitsDot(c, d) || hitsDot(L.lane, d); });
+            var out = Math.max(0, b.l - c.l) + Math.max(0, c.r - b.r) + Math.max(0, b.t - c.t) + Math.max(0, c.b - b.b);
+            L.cost = (out > 0.5 ? 1e5 + out : 0) + hits.length * 1000 + (reach - base) * 2 + Math.abs(cross - centred) * 0.5 + rank * 60;
+            if (!best || L.cost < best.cost) best = L;
+            var need = 0;
+            hits.forEach(function (d) { need = Math.max(need, Math.abs(side ? d.x - anchor.x : d.y - anchor.y) + d.r); });
+            if (!hits.length || need <= reach || need - base > MAX_PUSH) break;
+            reach = need; // try sliding the card past the hotspot it would cover
+          }
+        });
+      });
+      return best;
+    }
+    function position(s) {
+      var card = s.card;
+      var size = { w: card.offsetWidth, h: card.offsetHeight };
+      var a = s.el.getBoundingClientRect(); // the spot is a 0x0 anchor at the centre of the dot
+      var anchor = { x: a.left, y: a.top, r: s.dot.offsetWidth / 2 };
+      var c = canvas.getBoundingClientRect();
+      var box = s.box ? { l: c.left + s.box.x0 * c.width, t: c.top + s.box.y0 * c.height, r: c.left + s.box.x1 * c.width, b: c.top + s.box.y1 * c.height } : null;
+      var st = stage.getBoundingClientRect();
+      var vw = document.documentElement.clientWidth || window.innerWidth, vh = window.innerHeight;
+      var inStage = { l: st.left + EDGE, t: st.top + EDGE, r: st.right - EDGE, b: st.bottom - EDGE };
+      var onScreen = { l: Math.max(inStage.l, EDGE), t: Math.max(inStage.t, EDGE), r: Math.min(inStage.r, vw - EDGE), b: Math.min(inStage.b, vh - EDGE) };
+      var others = spots.filter(function (o) { return o !== s; }).map(function (o) {
+        var r = o.el.getBoundingClientRect();
+        return { x: r.left, y: r.top, r: o.dot.offsetWidth / 2 + 6 };
+      });
+      var pick = solve(s, size, anchor, box, onScreen, others);
+      if (pick.cost >= 1e5) pick = solve(s, size, anchor, box, inStage, others);
+      card.setAttribute('data-place', pick.p);
+      card.style.left = Math.round(pick.card.l - anchor.x) + 'px';
+      card.style.top = Math.round(pick.card.t - anchor.y) + 'px';
+      card.style.setProperty('--arrow', Math.round(pick.arrow) + 'px');
+      card.style.setProperty('--bridge', Math.round(pick.reach - anchor.r + 4) + 'px');
+    }
+    // ---------- Product highlight ----------
+    function highlight(s) {
+      if (!focusBox) return;
+      if (!s || !s.box) { root.classList.remove('has-focus'); return; }
+      var moving = root.classList.contains('has-focus');
+      if (!moving) focusBox.classList.add('is-instant');
+      focusBox.style.left = s.box.x0 * 100 + '%';
+      focusBox.style.top = s.box.y0 * 100 + '%';
+      focusBox.style.width = (s.box.x1 - s.box.x0) * 100 + '%';
+      focusBox.style.height = (s.box.y1 - s.box.y0) * 100 + '%';
+      if (!moving) {
+        void focusBox.offsetWidth;
+        focusBox.classList.remove('is-instant');
+      }
+      root.classList.add('has-focus');
+    }
+    // ---------- Hover / keyboard cards ----------
+    function setOpen(s, on) {
+      s.el.classList.toggle('is-open', on);
+      s.dot.setAttribute('aria-expanded', on ? 'true' : 'false');
+    }
+    function openCard(s, byKeyboard) {
+      clearTimeout(timer);
+      if (openSpot === s) return;
+      if (openSpot) setOpen(openSpot, false);
+      position(s);
+      setOpen(s, true);
+      highlight(s);
+      openSpot = s;
+      pinned = false;
+      viaKeyboard = !!byKeyboard;
+    }
+    function closeCard() {
+      clearTimeout(timer);
+      if (!openSpot) return;
+      setOpen(openSpot, false);
+      openSpot = null;
+      pinned = false;
+      viaKeyboard = false;
+      highlight(null);
+    }
+    function closeLater() {
+      clearTimeout(timer);
+      timer = setTimeout(function () { if (!pinned) closeCard(); }, CLOSE_DELAY);
+    }
+    // ---------- Centred popup (touch & small screens) ----------
+    function buildModal() {
+      var d = document.createElement('dialog');
+      d.className = 'imp-sc-modal';
+      d.setAttribute('role', 'dialog');
+      d.setAttribute('aria-modal', 'true');
+      d.innerHTML =
+        '<div class="imp-sc-modal__panel" tabindex="-1">' +
+          '<button type="button" class="imp-sc-modal__close" aria-label="' + escapeAttr(root.getAttribute('data-close-label') || 'Close') + '">' + CLOSE_ICON + '</button>' +
+          '<div class="imp-sc-modal__media"><span class="imp-sc-modal__num" aria-hidden="true"></span><span class="imp-sc-modal__crop" aria-hidden="true"></span></div>' +
+          '<div class="imp-sc-modal__body"></div>' +
+        '</div>';
+      document.body.appendChild(d); // outside any theme container, so nothing can clip it
+      d.querySelector('.imp-sc-modal__close').addEventListener('click', function () { closeModal(); });
+      d.addEventListener('click', function (e) { if (e.target === d) closeModal(); });
+      d.addEventListener('cancel', function (e) { e.preventDefault(); closeModal(); });
+      d.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' || e.key === 'Esc') { e.preventDefault(); closeModal(); }
+      });
+      return d;
+    }
+    function isModalOpen() { return !!modal && (modal.open || modal.hasAttribute('open')); }
+    function paintCrop(box) {
+      var media = modal.querySelector('.imp-sc-modal__media');
+      var crop = modal.querySelector('.imp-sc-modal__crop');
+      var src = img && (img.currentSrc || img.src);
+      media.hidden = !(box && src);
+      if (media.hidden) return;
+      var nw = img.naturalWidth || +img.getAttribute('width') || 2560;
+      var nh = img.naturalHeight || +img.getAttribute('height') || 885;
+      var w = box.x1 - box.x0, h = box.y1 - box.y0, ratio = (w * nw) / (h * nh), wide = ratio >= 1;
+      crop.style.backgroundImage = 'url("' + src.replace(/["\\]/g, '\\$&') + '")';
+      crop.style.backgroundSize = (100 / w) + '% ' + (100 / h) + '%';
+      crop.style.backgroundPosition = (w < 1 ? box.x0 / (1 - w) * 100 : 0) + '% ' + (h < 1 ? box.y0 / (1 - h) * 100 : 0) + '%';
+      crop.style.aspectRatio = ratio.toFixed(4);
+      crop.style.maxWidth = wide ? Math.round(w * nw) + 'px' : '';
+      media.classList.toggle('is-wide', wide);
+    }
+    function lockScroll(on) {
+      var html = document.documentElement;
+      if (on) {
+        if (window.innerWidth - html.clientWidth > 0) html.classList.add('imp-sc-lock--gutter');
+        html.classList.add('imp-sc-lock');
+      } else {
+        html.classList.remove('imp-sc-lock', 'imp-sc-lock--gutter');
+      }
+    }
+    function openModal(s) {
+      closeCard();
+      if (!modal) modal = buildModal();
+      clearTimeout(closeTimer);
+      closing = false;
+      var info = s.info ? s.info.cloneNode(true) : document.createElement('div');
+      toArray(info.querySelectorAll('[id]')).forEach(function (n) { n.removeAttribute('id'); });
+      var title = info.querySelector('.imp-sc-info__title');
+      if (title) {
+        title.id = 'imp-sc-title-' + (++uid);
+        modal.setAttribute('aria-labelledby', title.id);
+      }
+      var body = modal.querySelector('.imp-sc-modal__body');
+      body.innerHTML = '';
+      body.appendChild(info);
+      modal.querySelector('.imp-sc-modal__num').textContent = dotNumber(s.dot);
+      paintCrop(s.box);
+      if (modalSpot && modalSpot !== s) modalSpot.el.classList.remove('is-active');
+      modalSpot = s;
+      s.el.classList.add('is-active');
+      if (!isModalOpen()) {
+        lockScroll(true);
+        if (typeof modal.showModal === 'function') {
+          try { modal.showModal(); } catch (e) { modal.setAttribute('open', ''); }
+        } else {
+          modal.setAttribute('open', '');
+        }
+      }
+      void modal.offsetWidth;
+      modal.classList.add('is-visible');
+      modal.scrollTop = 0;
+      quietFocus(modal.querySelector('.imp-sc-modal__panel'));
+    }
+    function finishClose(restoreFocus) {
+      clearTimeout(closeTimer);
+      closing = false;
+      if (modal) {
+        if (typeof modal.close === 'function' && modal.open) {
+          try { modal.close(); } catch (e) { /* ignore */ }
+        }
+        modal.removeAttribute('open');
+        modal.classList.remove('is-visible');
+      }
+      lockScroll(false);
+      var s = modalSpot;
+      modalSpot = null;
+      if (s) {
+        s.el.classList.remove('is-active');
+        if (restoreFocus) {
+          muteFocus = true;
+          quietFocus(s.dot);
+          muteFocus = false;
+        }
+      }
+    }
+    function closeModal() {
+      if (!isModalOpen() || closing) return;
+      closing = true;
+      modal.classList.remove('is-visible');
+      closeTimer = setTimeout(function () { finishClose(true); }, reduceMotion.matches ? 0 : 230);
+    }
+    // ---------- Events ----------
+    spots.forEach(function (s) {
+      s.dot.addEventListener('pointerdown', function (e) { lastPointer = e.pointerType || ''; });
+      s.el.addEventListener('pointerenter', function (e) {
+        if (e.pointerType === 'mouse' && !compact()) openCard(s, false);
+      });
+      s.el.addEventListener('pointerleave', function (e) {
+        if (e.pointerType === 'mouse' && openSpot === s && !pinned) closeLater();
+      });
+      s.dot.addEventListener('click', function () {
+        var pointer = lastPointer;
+        lastPointer = '';
+        if (compact() || pointer === 'touch' || pointer === 'pen') { openModal(s); return; }
+        if (openSpot === s && pinned) { closeCard(); return; }
+        openCard(s, pointer === '');
+        pinned = true; // a click keeps the card open until the user clicks elsewhere
+      });
+      s.dot.addEventListener('focus', function () {
+        if (!muteFocus && !compact() && keyboardFocus(s.dot)) openCard(s, true);
+      });
+      s.el.addEventListener('focusout', function (e) {
+        if (openSpot === s && viaKeyboard && !s.el.contains(e.relatedTarget)) closeCard();
+      });
+    });
+    document.addEventListener('pointerdown', function (e) {
+      if (openSpot && !openSpot.el.contains(e.target)) closeCard();
+    }, true);
+    document.addEventListener('keydown', function (e) {
+      if ((e.key !== 'Escape' && e.key !== 'Esc') || !openSpot) return;
+      var s = openSpot, hadFocus = s.el.contains(document.activeElement);
+      closeCard();
+      if (hadFocus) {
+        muteFocus = true;
+        quietFocus(s.dot);
+        muteFocus = false;
+      }
+    });
+    function onResize() {
+      if (raf) return;
+      raf = requestAnimationFrame(function () {
+        raf = 0;
+        if (!openSpot) return;
+        if (compact()) closeCard(); else position(openSpot);
+      });
+    }
+    window.addEventListener('resize', onResize);
+    if (window.ResizeObserver) new ResizeObserver(onResize).observe(root);
+    window.addEventListener('pageshow', function (e) {
+      if (!e.persisted) return; // page restored with the back button: start clean
+      closeCard();
+      if (isModalOpen()) finishClose(false);
+    });
+  }
+  function boot() { toArray(document.querySelectorAll('.imp-sc')).forEach(setup); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
+})();
+</script>
