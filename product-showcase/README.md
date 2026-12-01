@@ -54,3 +54,18 @@ Notes:
 - **Colours:** `--imp-orange`, `--imp-black`, `--imp-white` at the top of the `<style>` block.
 - **Different image:** change the `<img>` `src`, `width` and `height`, and
   `aspect-ratio: 2560 / 885` in the CSS. Then re-check the hotspot positions and boxes.
+
+## White background
+
+The grey is part of the photo itself, so changing a colour in the code is not enough.
+`Products-header-white.webp` is the same image (2560 × 885) with the grey studio
+background replaced by pure white. The products are untouched; only the soft floor
+shadows are kept.
+
+1. In WordPress, go to *Media → Add New* and upload `Products-header-white.webp`.
+   Open it and copy its *File URL*.
+2. In the widget code, replace the image address in `src="..."`:
+   `https://impedyme.com/wp-content/uploads/2026/02/Products-header-scaled.webp`
+   with the URL you just copied.
+3. At the top of the `<style>` block, change
+   `--imp-photo-bg: #e5e5e5;` to `--imp-photo-bg: #ffffff;`
