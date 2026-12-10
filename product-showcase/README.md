@@ -1,20 +1,20 @@
 # Impedyme product hotspots
 
-An interactive version of the products header image
-(`Products-header-scaled.webp`) with five numbered hotspots:
+An interactive product image with five numbered hotspots:
 
-| # | Product | Links to |
-|---|---------|----------|
-| 01 | CHP 150 (Half Cabinet) | https://impedyme.com/chp-series/ |
-| 02 | Touch Screen Cabinet | https://impedyme.com/chp-series/ |
-| 03 | CHP 300 (Full Cabinet) | https://impedyme.com/chp-series/ |
-| 04 | HIL/RCP-Box | https://impedyme.com/rcp-box/ |
-| 05 | Sensor Box | https://impedyme.com/sensor-box/ |
+| # | Product | Where in the image | Links to |
+|---|---------|--------------------|----------|
+| 01 | CHP 150 (Half Cabinet) | left cabinet | https://impedyme.com/chp-series/ |
+| 02 | Touch Screen Cabinet | middle cabinet (screen) | https://impedyme.com/chp-series/ |
+| 03 | CHP 300 (Full Cabinet) | right cabinet | https://impedyme.com/chp-series/ |
+| 04 | HIL/RCP-Box | top unit on the CHP 150 | https://impedyme.com/rcp-box/ |
+| 05 | Sensor Box | unit below it, on the CHP 150 | https://impedyme.com/sensor-box/ |
 
 | File | What it is |
 |------|------------|
 | `impedyme-product-hotspots.html` | **The widget.** This is what you paste into WordPress. |
-| `preview.html` | A copy of the same widget on a plain test page. Open it in a browser or on a phone to try it. |
+| `impedyme-products-hotspots.webp` | The product image (1600 × 900, white background). Upload it to WordPress. |
+| `preview.html` | A copy of the widget on a plain test page, with the image built in. Open it in a browser or on a phone to try it. |
 
 ## How it behaves
 
@@ -26,15 +26,20 @@ An interactive version of the products header image
   screen with a zoomed product image, the description and the button. It is centred wherever the
   page is scrolled. The page behind it can't scroll while it is open. Close it with ×, by tapping
   outside, or with Esc.
-- **Phones:** the image zooms in on the products (the empty grey sides are trimmed).
+- **Phones and tablets:** the image zooms in on the products (the empty white sides are trimmed).
 - **Keyboard:** Tab moves through the numbers (each card opens) and into the button; Esc closes.
 
 ## Add it to WordPress
 
-1. Open `impedyme-product-hotspots.html` and copy **everything**.
-2. **Elementor:** drag an **HTML** widget into the section, paste, then click *Update*.
+1. Go to *Media → Add New* and upload `impedyme-products-hotspots.webp`. Don't rename it.
+   Uploaded in December 2026, its *File URL* is
+   `https://impedyme.com/wp-content/uploads/2026/12/impedyme-products-hotspots.webp`,
+   which is already in the code. If WordPress shows a different URL, paste yours into the
+   `src="..."` of the `<img>` tag. It is the only place the image is referenced.
+2. Open `impedyme-product-hotspots.html` and copy **everything**.
+3. **Elementor:** drag an **HTML** widget into the section, paste, then click *Update*.
    **Block editor:** add a **Custom HTML** block, paste, then click *Update*.
-3. Clear the site cache (and CDN cache if you use one).
+4. Clear the site cache (and CDN cache if you use one).
 
 Notes:
 - Paste it while logged in as an **Administrator**. WordPress removes `<script>` for other roles,
@@ -52,20 +57,7 @@ Notes:
 - **Preferred card side:** `data-place` = `left`, `right`, `top` or `bottom`. It switches
   side automatically when there isn't room.
 - **Colours:** `--imp-orange`, `--imp-black`, `--imp-white` at the top of the `<style>` block.
-- **Different image:** change the `<img>` `src`, `width` and `height`, and
-  `aspect-ratio: 2560 / 885` in the CSS. Then re-check the hotspot positions and boxes.
-
-## White background
-
-The grey is part of the photo itself, so changing a colour in the code is not enough.
-`Products-header-white.webp` is the same image (2560 × 885) with the grey studio
-background replaced by pure white. The products are untouched; only the soft floor
-shadows are kept.
-
-1. In WordPress, go to *Media → Add New* and upload `Products-header-white.webp`.
-   Open it and copy its *File URL*.
-2. In the widget code, replace the image address in `src="..."`:
-   `https://impedyme.com/wp-content/uploads/2026/02/Products-header-scaled.webp`
-   with the URL you just copied.
-3. At the top of the `<style>` block, change
-   `--imp-photo-bg: #e5e5e5;` to `--imp-photo-bg: #ffffff;`
+  `--imp-photo-bg` must match the photo's background (white).
+- **A sharper or different export of the same picture:** keep the same framing (16:9) and only
+  change the `src`. A different picture also needs `width`, `height`, `aspect-ratio: 1600 / 900`
+  in the CSS, and new hotspot positions and boxes.

@@ -1,7 +1,8 @@
 <!-- ====================================================================
   IMPEDYME – Interactive product hotspots
   Paste this whole file into a WordPress "Custom HTML" block or an
-  Elementor "HTML" widget. No libraries; the only external file is the image.
+  Elementor "HTML" widget. No libraries; the only external file is the image
+  (impedyme-products-hotspots.webp, 1600x900, uploaded to the Media Library).
   - Mouse, widget 1024px or wider: hover a number -> annotation card + product highlight.
   - Phones, tablets, narrower layouts: tap a number -> popup centred on the screen.
   Edit per product: --x / --y (hotspot position, % of the image),
@@ -15,7 +16,7 @@
   --imp-orange: #ed9a09;
   --imp-black: #0b0b0b;
   --imp-white: #ffffff;
-  --imp-photo-bg: #e5e5e5; /* background colour of the product photo */
+  --imp-photo-bg: #ffffff; /* background colour of the product photo */
   /* don't inherit typography quirks from the theme */
   font-style: normal;
   letter-spacing: normal;
@@ -62,7 +63,7 @@
   position: relative;
   width: calc(100% / var(--crop-w));
   margin-left: calc(-100% * var(--crop-x) / var(--crop-w));
-  aspect-ratio: 2560 / 885;
+  aspect-ratio: 1600 / 900;
 }
 .imp-sc img.imp-sc__img {
   position: absolute;
@@ -84,12 +85,12 @@
 }
 /* Tablet: trim the empty grey sides so the products look bigger */
 @container imp-sc (max-width: 1023.98px) {
-  .imp-sc__canvas { --crop-x: 0.12; --crop-w: 0.76; }
-  .imp-sc__stage { --imp-dot: 32px; padding-bottom: 10px; }
+  .imp-sc__canvas { --crop-x: 0.11; --crop-w: 0.8; }
+  .imp-sc__stage { --imp-dot: 32px; }
 }
 /* Phone: zoom in on the products */
 @container imp-sc (max-width: 639.98px) {
-  .imp-sc__canvas { --crop-x: 0.22; --crop-w: 0.54; }
+  .imp-sc__canvas { --crop-x: 0.2; --crop-w: 0.62; }
   .imp-sc__stage { --imp-dot: 30px; }
 }
 /* ---------- Product highlight (dims everything except the active product) ---------- */
@@ -590,10 +591,10 @@ html.imp-sc-lock--gutter { scrollbar-gutter: stable; }
 <section class="imp-sc" aria-label="Impedyme products" data-close-label="Close">
   <div class="imp-sc__stage">
     <div class="imp-sc__canvas">
-      <img class="imp-sc__img skip-lazy" data-no-lazy="1" src="https://impedyme.com/wp-content/uploads/2026/02/Products-header-scaled.webp" width="2560" height="885" alt="Impedyme product range: CHP 150 half cabinet, Touch Screen Cabinet, CHP 300 full cabinet, HIL/RCP-Box and Sensor Box" loading="eager" fetchpriority="high" decoding="async">
+      <img class="imp-sc__img skip-lazy" data-no-lazy="1" src="https://impedyme.com/wp-content/uploads/2026/12/impedyme-products-hotspots.webp" width="1600" height="900" alt="Impedyme product range: CHP 150 half cabinet with HIL/RCP-Box and Sensor Box on top, Touch Screen Cabinet and CHP 300 full cabinet" loading="eager" fetchpriority="high" decoding="async">
       <span class="imp-sc__focus" aria-hidden="true"></span>
       <!-- 01 · CHP 150 -->
-      <div class="imp-sc__spot" style="--x: 33.6%; --y: 52.3%; --i: 0;" data-place="left" data-box="0.2935 0.4345 0.4030 0.8836">
+      <div class="imp-sc__spot" style="--x: 28.9%; --y: 62.2%; --i: 0;" data-place="left" data-box="0.2215 0.4870 0.3815 0.9560">
         <button type="button" class="imp-sc__dot">01<span class="imp-sc-sr"> CHP 150 Half Cabinet</span></button>
         <div class="imp-sc__card" data-place="top">
           <div class="imp-sc-info">
@@ -605,7 +606,7 @@ html.imp-sc-lock--gutter { scrollbar-gutter: stable; }
         </div>
       </div>
       <!-- 02 · Touch Screen Cabinet -->
-      <div class="imp-sc__spot" style="--x: 47.03%; --y: 9.8%; --i: 1;" data-place="left" data-box="0.4205 0.0240 0.5197 0.8836">
+      <div class="imp-sc__spot" style="--x: 50.5%; --y: 10.2%; --i: 1;" data-place="left" data-box="0.4265 0.0300 0.5815 0.9520">
         <button type="button" class="imp-sc__dot">02<span class="imp-sc-sr"> Touch Screen Cabinet</span></button>
         <div class="imp-sc__card" data-place="top">
           <div class="imp-sc-info">
@@ -617,7 +618,7 @@ html.imp-sc-lock--gutter { scrollbar-gutter: stable; }
         </div>
       </div>
       <!-- 03 · CHP 300 -->
-      <div class="imp-sc__spot" style="--x: 59.26%; --y: 28.9%; --i: 2;" data-place="right" data-box="0.5315 0.1180 0.6385 0.9000">
+      <div class="imp-sc__spot" style="--x: 72.3%; --y: 29.2%; --i: 2;" data-place="right" data-box="0.6260 0.1060 0.7970 0.9560">
         <button type="button" class="imp-sc__dot">03<span class="imp-sc-sr"> CHP 300 Full Cabinet</span></button>
         <div class="imp-sc__card" data-place="top">
           <div class="imp-sc-info">
@@ -629,7 +630,7 @@ html.imp-sc-lock--gutter { scrollbar-gutter: stable; }
         </div>
       </div>
       <!-- 04 · HIL/RCP-Box -->
-      <div class="imp-sc__spot" style="--x: 56.55%; --y: 93.6%; --i: 3;" data-place="top" data-box="0.5110 0.9035 0.6164 0.9790">
+      <div class="imp-sc__spot" style="--x: 26.25%; --y: 41.78%; --i: 3;" data-place="left" data-box="0.2330 0.4060 0.3625 0.4489">
         <button type="button" class="imp-sc__dot">04<span class="imp-sc-sr"> HIL/RCP-Box</span></button>
         <div class="imp-sc__card" data-place="top">
           <div class="imp-sc-info">
@@ -641,7 +642,7 @@ html.imp-sc-lock--gutter { scrollbar-gutter: stable; }
         </div>
       </div>
       <!-- 05 · Sensor Box -->
-      <div class="imp-sc__spot" style="--x: 67.56%; --y: 93.7%; --i: 4;" data-place="top" data-box="0.6168 0.9025 0.7390 0.9830">
+      <div class="imp-sc__spot" style="--x: 33.4%; --y: 46.78%; --i: 4;" data-place="left" data-box="0.2330 0.4489 0.3660 0.4867">
         <button type="button" class="imp-sc__dot">05<span class="imp-sc-sr"> Sensor Box</span></button>
         <div class="imp-sc__card" data-place="top">
           <div class="imp-sc-info">
@@ -870,14 +871,14 @@ html.imp-sc-lock--gutter { scrollbar-gutter: stable; }
       var src = img && (img.currentSrc || img.src);
       media.hidden = !(box && src);
       if (media.hidden) return;
-      var nw = img.naturalWidth || +img.getAttribute('width') || 2560;
-      var nh = img.naturalHeight || +img.getAttribute('height') || 885;
+      var nw = img.naturalWidth || +img.getAttribute('width') || 1600;
+      var nh = img.naturalHeight || +img.getAttribute('height') || 900;
       var w = box.x1 - box.x0, h = box.y1 - box.y0, ratio = (w * nw) / (h * nh), wide = ratio >= 1;
       crop.style.backgroundImage = 'url("' + src.replace(/["\\]/g, '\\$&') + '")';
       crop.style.backgroundSize = (100 / w) + '% ' + (100 / h) + '%';
       crop.style.backgroundPosition = (w < 1 ? box.x0 / (1 - w) * 100 : 0) + '% ' + (h < 1 ? box.y0 / (1 - h) * 100 : 0) + '%';
       crop.style.aspectRatio = ratio.toFixed(4);
-      crop.style.maxWidth = wide ? Math.round(w * nw) + 'px' : '';
+      crop.style.maxWidth = wide ? Math.round(w * nw * 1.6) + 'px' : '';
       media.classList.toggle('is-wide', wide);
     }
     function lockScroll(on) {
