@@ -13,8 +13,12 @@ An interactive product image with five numbered hotspots:
 | File | What it is |
 |------|------------|
 | `impedyme-product-hotspots.html` | **The widget.** This is what you paste into WordPress. |
-| `impedyme-products-hotspots.webp` | The product image (1600 × 900, white background). Upload it to WordPress. |
-| `preview.html` | A copy of the widget on a plain test page, with the image built in. Open it in a browser or on a phone to try it. |
+| `impedyme-products-hotspots.webp` | Optional: the same picture as the PNG on the site, but about 0.1 MB instead of 2.3 MB. Upload it and swap the `src` for a faster page. |
+| `preview.html` | A copy of the widget on a plain test page. Open it in a browser or on a phone to try it. |
+
+The widget uses the image already in the Media Library:
+`https://impedyme.com/wp-content/uploads/2026/12/cabinet_5power_supply_black_simple_connect_rcpmodulefront_00_00.png`
+(1600 × 900, white background).
 
 ## How it behaves
 
@@ -31,15 +35,12 @@ An interactive product image with five numbered hotspots:
 
 ## Add it to WordPress
 
-1. Go to *Media → Add New* and upload `impedyme-products-hotspots.webp`. Don't rename it.
-   Uploaded in December 2026, its *File URL* is
-   `https://impedyme.com/wp-content/uploads/2026/12/impedyme-products-hotspots.webp`,
-   which is already in the code. If WordPress shows a different URL, paste yours into the
-   `src="..."` of the `<img>` tag. It is the only place the image is referenced.
-2. Open `impedyme-product-hotspots.html` and copy **everything**.
-3. **Elementor:** drag an **HTML** widget into the section, paste, then click *Update*.
+1. Open `impedyme-product-hotspots.html` and copy **everything**.
+2. **Elementor:** drag an **HTML** widget into the section, paste, then click *Update*.
    **Block editor:** add a **Custom HTML** block, paste, then click *Update*.
-4. Clear the site cache (and CDN cache if you use one).
+3. Clear the site cache (and CDN cache if you use one).
+
+The image is referenced in one place only: the `src="..."` of the `<img>` tag.
 
 Notes:
 - Paste it while logged in as an **Administrator**. WordPress removes `<script>` for other roles,
